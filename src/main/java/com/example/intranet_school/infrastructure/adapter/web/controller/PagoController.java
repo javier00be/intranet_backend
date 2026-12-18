@@ -50,7 +50,12 @@ public class PagoController {
         if (!dataSecurityService.canAccessEstudiante(dto.getEstudianteId(), auth)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        return ResponseEntity.ok(toDTO(pagoUseCase.createPago(toDomain(dto))));
+        Pago pago = toDomain(dto);
+        if (dataSecurityService.isPadre(auth)) {
+            // Un padre registra el pago como pendiente; solo el director puede marcarlo como pagado
+            pago.setEstado(Pago.Estado.PENDIENTE);
+        }
+        return ResponseEntity.ok(toDTO(pagoUseCase.createPago(pago)));
     }
 
     private PagoDTO toDTO(Pago pago) {

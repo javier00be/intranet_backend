@@ -1,6 +1,8 @@
 package com.example.intranet_school.infrastructure.adapter.web.controller;
 
 import com.example.intranet_school.application.dto.MatriculaCreateRequest;
+import com.example.intranet_school.application.dto.RematriculaRequest;
+import jakarta.validation.Valid;
 import com.example.intranet_school.application.dto.MatriculaDTO;
 import com.example.intranet_school.domain.model.Matricula;
 import com.example.intranet_school.domain.ports.in.MatriculaUseCase;
@@ -52,6 +54,13 @@ public class MatriculaController {
         return ResponseEntity.ok(matriculaUseCase.crearMatriculas(request).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList()));
+    }
+
+    /** Rematrícula: mismo alumno y misma cuenta, nuevo año y grado. */
+    @PostMapping("/rematricula")
+    @PreAuthorize("hasRole('DIRECTOR')")
+    public ResponseEntity<MatriculaDTO> rematricular(@Valid @RequestBody RematriculaRequest request) {
+        return ResponseEntity.ok(toDTO(matriculaUseCase.rematricular(request)));
     }
 
     @PatchMapping("/{id}/pagar")

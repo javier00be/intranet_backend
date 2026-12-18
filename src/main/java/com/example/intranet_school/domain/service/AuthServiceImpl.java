@@ -31,7 +31,7 @@ public class AuthServiceImpl implements AuthUseCase {
     }
 
     @Override
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse crearUsuario(RegisterRequest request) {
         if (usuarioRepositoryPort.existsByEmail(request.getEmail())) {
             return AuthResponse.builder().success(false).message("El correo ya está registrado").build();
         }
@@ -46,17 +46,21 @@ public class AuthServiceImpl implements AuthUseCase {
 
         usuario = usuarioRepositoryPort.save(usuario);
 
-        String token = jwtPort.generateToken(usuario);
-        UsuarioDTO userDTO = toUsuarioDTO(usuario);
-
-        return AuthResponse.builder().success(true).token(token).user(userDTO).build();
+        // Sin token: quien crea la cuenta es el director y no debe quedar logueado como el nuevo usuario.
+        return AuthResponse.builder().success(true).user(toUsuarioDTO(usuario)).build();
     }
 
     @Override
-    public void updatePassword(String email, String newPassword) {
+    public void cambiarPassword(String email, String passwordActual, String passwordNueva) {
+        if (passwordNueva == null || passwordNueva.length() < 8) {
+            throw new IllegalArgumentException("La nueva contraseña debe tener al menos 8 caracteres");
+        }
         Usuario usuario = usuarioRepositoryPort.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado: " + email));
-        usuario.setPassword(passwordEncryptorPort.encode(newPassword));
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+        if (passwordActual == null || !passwordEncryptorPort.matches(passwordActual, usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña actual no es correcta");
+        }
+        usuario.setPassword(passwordEncryptorPort.encode(passwordNueva));
         usuarioRepositoryPort.save(usuario);
     }
 

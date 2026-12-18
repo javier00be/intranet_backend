@@ -9,7 +9,9 @@ import com.example.intranet_school.domain.ports.in.PadreUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
 import com.example.intranet_school.infrastructure.adapter.web.security.UserPrincipal;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PadreController {
     private final PadreUseCase padreUseCase;
+    private final DataSecurityService dataSecurityService;
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('PADRE')")
@@ -41,10 +44,12 @@ public class PadreController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE')")
-    public ResponseEntity<PadreDTO> getPadreById(@PathVariable Long id) {
+    public ResponseEntity<PadreDTO> getPadreById(@PathVariable Long id, Authentication auth) {
+        // Un padre solo puede ver su propio perfil
         return padreUseCase.getPadreById(id)
-                .map(this::toDTO)
-                .map(ResponseEntity::ok)
+                .map(padre -> dataSecurityService.canAccessPadre(padre, auth)
+                        ? ResponseEntity.ok(toDTO(padre))
+                        : ResponseEntity.status(HttpStatus.FORBIDDEN).<PadreDTO>build())
                 .orElse(ResponseEntity.notFound().build());
     }
 

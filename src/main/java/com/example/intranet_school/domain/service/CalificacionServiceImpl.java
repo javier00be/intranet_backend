@@ -23,6 +23,10 @@ public class CalificacionServiceImpl implements CalificacionUseCase {
 
     @Override
     public Calificacion save(Calificacion calificacion) {
+        if (calificacion == null || !Calificacion.esNotaValida(calificacion.getValor())) {
+            throw new IllegalArgumentException("La nota debe ser un número entero del "
+                    + Calificacion.NOTA_MINIMA + " al " + Calificacion.NOTA_MAXIMA);
+        }
         return calificacionRepositoryPort.save(calificacion);
     }
 }

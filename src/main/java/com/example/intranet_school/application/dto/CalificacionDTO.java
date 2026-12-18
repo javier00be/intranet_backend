@@ -1,5 +1,8 @@
 package com.example.intranet_school.application.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,6 +19,10 @@ public class CalificacionDTO {
     private Long estudianteId;
     private Long cursoId;
     private String cursoNombre;
+    /** Nota en escala vigesimal: entero del 0 al 20. */
+    @NotNull
+    @DecimalMin("0")
+    @DecimalMax("20")
     private Double valor;
     private String tipo;
     private LocalDateTime fecha;

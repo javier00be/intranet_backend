@@ -1,6 +1,7 @@
 package com.example.intranet_school.infrastructure.service;
 
 import com.example.intranet_school.application.dto.MatriculaCreateRequest;
+import com.example.intranet_school.application.dto.RematriculaRequest;
 import com.example.intranet_school.domain.model.Matricula;
 import com.example.intranet_school.domain.ports.in.MatriculaUseCase;
 import com.example.intranet_school.domain.ports.out.*;
@@ -34,6 +35,12 @@ public class MatriculaTransactionalService implements MatriculaUseCase {
     @Transactional
     public List<Matricula> crearMatriculas(MatriculaCreateRequest request) {
         return delegate().crearMatriculas(request);
+    }
+
+    @Override
+    @Transactional
+    public Matricula rematricular(RematriculaRequest request) {
+        return delegate().rematricular(request);
     }
 
     @Override

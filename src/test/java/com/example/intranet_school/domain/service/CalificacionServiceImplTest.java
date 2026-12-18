@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,11 +45,38 @@ class CalificacionServiceImplTest {
     @Test
     void save_persistsAndReturnsCalificacion() {
         Calificacion calificacion = new Calificacion();
+        calificacion.setValor(18.0);
         when(calificacionRepositoryPort.save(calificacion)).thenReturn(calificacion);
 
         Calificacion result = calificacionService.save(calificacion);
 
         assertSame(calificacion, result);
         verify(calificacionRepositoryPort).save(calificacion);
+    }
+
+    @Test
+    void save_aceptaLosExtremosDeLaEscala() {
+        for (double nota : new double[]{0, 11, 20}) {
+            Calificacion c = new Calificacion();
+            c.setValor(nota);
+            when(calificacionRepositoryPort.save(c)).thenReturn(c);
+            assertSame(c, calificacionService.save(c));
+        }
+    }
+
+    @Test
+    void save_rechazaNotasFueraDeLaEscalaODecimales() {
+        for (Double nota : new Double[]{null, -1.0, 21.0, 15.5}) {
+            Calificacion c = new Calificacion();
+            c.setValor(nota);
+            assertThrows(IllegalArgumentException.class, () -> calificacionService.save(c));
+        }
+        verify(calificacionRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void estaAprobada_usaLaNotaMinimaDe11() {
+        assertTrue(Calificacion.builder().valor(11.0).build().estaAprobada());
+        assertFalse(Calificacion.builder().valor(10.0).build().estaAprobada());
     }
 }
