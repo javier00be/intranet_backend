@@ -6,7 +6,9 @@ import com.example.intranet_school.domain.model.Curso;
 import com.example.intranet_school.domain.model.Estudiante;
 import com.example.intranet_school.domain.ports.in.AsistenciaUseCase;
 import com.example.intranet_school.domain.ports.in.EstudianteUseCase;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class AsistenciaController {
     private final AsistenciaUseCase asistenciaUseCase;
     private final EstudianteUseCase estudianteUseCase;
+    private final DataSecurityService dataSecurityService;
 
     @PostMapping("/batch")
     @PreAuthorize("hasRole('PROFESOR')")
@@ -50,11 +53,18 @@ public class AsistenciaController {
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PROFESOR', 'PADRE')")
     public ResponseEntity<List<AsistenciaDTO>> getAsistencias(
             @RequestParam(required = false) Long estudianteId,
-            @RequestParam(required = false) Long cursoId) {
+            @RequestParam(required = false) Long cursoId,
+            Authentication auth) {
         List<Asistencia> result;
         if (estudianteId != null) {
+            if (!dataSecurityService.canAccessEstudiante(estudianteId, auth)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             result = asistenciaUseCase.getByEstudianteId(estudianteId);
         } else if (cursoId != null) {
+            if (dataSecurityService.isPadre(auth)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             result = asistenciaUseCase.getByCursoId(cursoId);
         } else {
             return ResponseEntity.badRequest().build();

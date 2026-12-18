@@ -9,7 +9,9 @@ import com.example.intranet_school.domain.ports.in.CalificacionUseCase;
 import com.example.intranet_school.domain.ports.in.EstudianteUseCase;
 import com.example.intranet_school.domain.ports.in.ProfesorUseCase;
 import com.example.intranet_school.infrastructure.adapter.persistence.mapper.CalificacionMapper;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -26,6 +28,7 @@ public class CalificacionController {
     private final ProfesorUseCase profesorUseCase;
     private final EstudianteUseCase estudianteUseCase;
     private final CalificacionMapper calificacionMapper;
+    private final DataSecurityService dataSecurityService;
 
     @PostMapping
     @PreAuthorize("hasRole('PROFESOR')")
@@ -60,11 +63,18 @@ public class CalificacionController {
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PROFESOR', 'PADRE')")
     public ResponseEntity<List<CalificacionDTO>> getCalificaciones(
             @RequestParam(required = false) Long estudianteId,
-            @RequestParam(required = false) Long cursoId) {
+            @RequestParam(required = false) Long cursoId,
+            Authentication auth) {
         List<Calificacion> result;
         if (estudianteId != null) {
+            if (!dataSecurityService.canAccessEstudiante(estudianteId, auth)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             result = calificacionUseCase.getByEstudianteId(estudianteId);
         } else if (cursoId != null) {
+            if (dataSecurityService.isPadre(auth)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             result = calificacionUseCase.getByCursoId(cursoId);
         } else {
             return ResponseEntity.badRequest().build();

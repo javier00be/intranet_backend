@@ -6,13 +6,20 @@ import com.example.intranet_school.domain.model.Tarea;
 import com.example.intranet_school.domain.ports.in.CursoUseCase;
 import com.example.intranet_school.domain.ports.in.EstudianteUseCase;
 import com.example.intranet_school.domain.ports.in.TareaUseCase;
+import com.example.intranet_school.domain.ports.out.StoragePort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -22,6 +29,7 @@ public class TareaController {
     private final TareaUseCase tareaUseCase;
     private final EstudianteUseCase estudianteUseCase;
     private final CursoUseCase cursoUseCase;
+    private final StoragePort storagePort;
 
     @GetMapping("/mis-tareas")
     @PreAuthorize("hasRole('ESTUDIANTE')")
@@ -65,6 +73,34 @@ public class TareaController {
                 .build();
         Tarea saved = tareaUseCase.save(tarea);
         return ResponseEntity.ok(toDTO(saved, null));
+    }
+
+    @PostMapping("/{id}/adjunto")
+    @PreAuthorize("hasRole('PROFESOR')")
+    public ResponseEntity<Map<String, String>> uploadAdjunto(
+            @PathVariable Long id,
+            @RequestParam("archivo") MultipartFile archivo) throws IOException {
+
+        Tarea tarea = tareaUseCase.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Tarea no encontrada"));
+
+        String filename = storagePort.store(archivo.getOriginalFilename(), archivo.getBytes());
+        String archivoUrl = "/api/tareas/adjuntos/" + filename;
+
+        tarea.setArchivoUrl(archivoUrl);
+        tareaUseCase.save(tarea);
+
+        return ResponseEntity.ok(Map.of("archivoUrl", archivoUrl));
+    }
+
+    @GetMapping("/adjuntos/{filename}")
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'PROFESOR', 'PADRE', 'ESTUDIANTE')")
+    public ResponseEntity<Resource> descargarAdjunto(@PathVariable String filename) {
+        Resource resource = storagePort.load(filename);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(resource);
     }
 
     @DeleteMapping("/{id}")

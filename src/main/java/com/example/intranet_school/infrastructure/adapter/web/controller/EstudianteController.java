@@ -4,14 +4,16 @@ import com.example.intranet_school.application.dto.EstudianteDTO;
 import com.example.intranet_school.application.dto.UsuarioDTO;
 import com.example.intranet_school.domain.model.Estudiante;
 import com.example.intranet_school.domain.ports.in.EstudianteUseCase;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -19,13 +21,24 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EstudianteController {
     private final EstudianteUseCase estudianteUseCase;
+    private final DataSecurityService dataSecurityService;
 
     @GetMapping
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE', 'PROFESOR')")
     public ResponseEntity<List<EstudianteDTO>> getAllEstudiantes(
             @RequestParam(required = false) String nivel,
             @RequestParam(required = false) Integer grado,
-            @RequestParam(required = false) String seccion) {
+            @RequestParam(required = false) String seccion,
+            Authentication auth) {
+        if (dataSecurityService.isPadre(auth)) {
+            List<EstudianteDTO> hijos = dataSecurityService.getMisHijosIds(auth.getName()).stream()
+                    .map(estudianteUseCase::getEstudianteById)
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .map(this::toDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(hijos);
+        }
         List<Estudiante> result;
         if (nivel != null && grado != null && seccion != null) {
             result = estudianteUseCase.getByNivelGradoAndSeccion(
@@ -50,7 +63,10 @@ public class EstudianteController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE', 'PROFESOR')")
-    public ResponseEntity<EstudianteDTO> getEstudianteById(@PathVariable Long id) {
+    public ResponseEntity<EstudianteDTO> getEstudianteById(@PathVariable Long id, Authentication auth) {
+        if (dataSecurityService.isPadre(auth) && !dataSecurityService.canAccessEstudiante(id, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return estudianteUseCase.getEstudianteById(id)
                 .map(this::toDTO)
                 .map(ResponseEntity::ok)

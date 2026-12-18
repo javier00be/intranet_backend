@@ -2,7 +2,12 @@ package com.example.intranet_school.infrastructure.config;
 
 import com.example.intranet_school.domain.ports.in.*;
 import com.example.intranet_school.domain.ports.out.*;
+import org.springframework.beans.factory.annotation.Value;
 import com.example.intranet_school.domain.service.*;
+import com.example.intranet_school.domain.service.HorarioServiceImpl;
+import com.example.intranet_school.domain.service.ComunicadoServiceImpl;
+import com.example.intranet_school.domain.service.PasswordResetServiceImpl;
+import com.example.intranet_school.domain.service.NotificacionServiceImpl;
 import com.example.intranet_school.domain.service.EventoCalendarioServiceImpl;
 import com.example.intranet_school.domain.service.ReportesServiceImpl;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +15,12 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class DomainConfig {
+
+    @Value("${app.frontend.url:http://localhost:4200}")
+    private String frontendUrl;
+
+    @Value("${app.reset-password.expiry-minutes:15}")
+    private int resetPasswordExpiryMinutes;
 
     @Bean
     public AuthUseCase authUseCase(UsuarioRepositoryPort usuarioRepositoryPort,
@@ -93,5 +104,40 @@ public class DomainConfig {
                                            AsistenciaRepositoryPort asistenciaRepositoryPort,
                                            PagoRepositoryPort pagoRepositoryPort) {
         return new ReportesServiceImpl(calificacionRepositoryPort, asistenciaRepositoryPort, pagoRepositoryPort);
+    }
+
+    @Bean
+    public HorarioUseCase horarioUseCase(HorarioRepositoryPort horarioRepositoryPort) {
+        return new HorarioServiceImpl(horarioRepositoryPort);
+    }
+
+    @Bean
+    public NotificacionUseCase notificacionUseCase(NotificacionRepositoryPort notificacionRepositoryPort) {
+        return new NotificacionServiceImpl(notificacionRepositoryPort);
+    }
+
+    @Bean
+    public ComunicadoUseCase comunicadoUseCase(ComunicadoRepositoryPort comunicadoRepositoryPort) {
+        return new ComunicadoServiceImpl(comunicadoRepositoryPort);
+    }
+
+    @Bean
+    public PasswordResetUseCase passwordResetUseCase(
+            UsuarioRepositoryPort usuarioRepositoryPort,
+            PasswordResetTokenRepositoryPort passwordResetTokenRepositoryPort,
+            PasswordEncryptorPort passwordEncryptorPort,
+            EmailPort emailPort) {
+        return new PasswordResetServiceImpl(
+                usuarioRepositoryPort,
+                passwordResetTokenRepositoryPort,
+                passwordEncryptorPort,
+                emailPort,
+                frontendUrl,
+                resetPasswordExpiryMinutes);
+    }
+
+    @Bean
+    public AnioLectivoUseCase anioLectivoUseCase(AnioLectivoRepositoryPort anioLectivoRepositoryPort) {
+        return new AnioLectivoServiceImpl(anioLectivoRepositoryPort);
     }
 }

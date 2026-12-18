@@ -6,6 +6,7 @@ import com.example.intranet_school.domain.ports.out.TareaRepositoryPort;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public class TareaServiceImpl implements TareaUseCase {
@@ -14,6 +15,11 @@ public class TareaServiceImpl implements TareaUseCase {
     @Override
     public List<Tarea> getByCursoId(Long cursoId) {
         return tareaRepositoryPort.findByCursoId(cursoId);
+    }
+
+    @Override
+    public Optional<Tarea> findById(Long id) {
+        return tareaRepositoryPort.findById(id);
     }
 
     @Override

@@ -4,9 +4,12 @@ import com.example.intranet_school.application.dto.PagoDTO;
 import com.example.intranet_school.domain.model.Estudiante;
 import com.example.intranet_school.domain.model.Pago;
 import com.example.intranet_school.domain.ports.in.PagoUseCase;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +20,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PagoController {
     private final PagoUseCase pagoUseCase;
+    private final DataSecurityService dataSecurityService;
 
     @GetMapping
     @PreAuthorize("hasRole('DIRECTOR')")
@@ -27,14 +31,25 @@ public class PagoController {
 
     @GetMapping("/estudiante/{estudianteId}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE')")
-    public ResponseEntity<List<PagoDTO>> getPagosByEstudiante(@PathVariable Long estudianteId) {
+    public ResponseEntity<List<PagoDTO>> getPagosByEstudiante(
+            @PathVariable Long estudianteId,
+            Authentication auth) {
+        if (!dataSecurityService.canAccessEstudiante(estudianteId, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(pagoUseCase.getPagosByEstudiante(estudianteId).stream()
                 .map(this::toDTO).collect(Collectors.toList()));
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE')")
-    public ResponseEntity<PagoDTO> createPago(@RequestBody PagoDTO dto) {
+    public ResponseEntity<PagoDTO> createPago(@RequestBody PagoDTO dto, Authentication auth) {
+        if (dto.getEstudianteId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (!dataSecurityService.canAccessEstudiante(dto.getEstudianteId(), auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(toDTO(pagoUseCase.createPago(toDomain(dto))));
     }
 

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Component
@@ -31,6 +32,11 @@ public class TareaRepositoryAdapter implements TareaRepositoryPort {
         return tareaJpaRepository.findByCursoId(cursoId).stream()
                 .map(this::mapToDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Optional<Tarea> findById(Long id) {
+        return tareaJpaRepository.findById(id).map(this::mapToDomain);
     }
 
     @Override
