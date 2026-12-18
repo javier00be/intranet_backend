@@ -4,10 +4,12 @@ import com.example.intranet_school.application.dto.DashboardDTO;
 import com.example.intranet_school.domain.model.Curso;
 import com.example.intranet_school.domain.model.Pago;
 import com.example.intranet_school.domain.model.Profesor;
+import com.example.intranet_school.domain.ports.out.CalificacionRepositoryPort;
 import com.example.intranet_school.domain.ports.out.CursoRepositoryPort;
 import com.example.intranet_school.domain.ports.out.EstudianteRepositoryPort;
 import com.example.intranet_school.domain.ports.out.PagoRepositoryPort;
 import com.example.intranet_school.domain.ports.out.ProfesorRepositoryPort;
+import com.example.intranet_school.domain.ports.out.TareaRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +29,8 @@ class DashboardServiceImplTest {
     @Mock ProfesorRepositoryPort  profesorRepositoryPort;
     @Mock CursoRepositoryPort     cursoRepositoryPort;
     @Mock PagoRepositoryPort      pagoRepositoryPort;
+    @Mock TareaRepositoryPort     tareaRepositoryPort;
+    @Mock CalificacionRepositoryPort calificacionRepositoryPort;
     @InjectMocks DashboardServiceImpl dashboardService;
 
     @Test
@@ -88,13 +92,15 @@ class DashboardServiceImplTest {
 
     @Test
     void getDashboardData_estudiante_returnsZeros() {
+        when(estudianteRepositoryPort.findByUsuarioEmail("sofia.perez@einstein.edu.pe"))
+                .thenReturn(Optional.empty());
+
         DashboardDTO result = dashboardService.getDashboardData("sofia.perez@einstein.edu.pe", "ESTUDIANTE");
 
         assertEquals(0L, result.getMisCursos());
         assertEquals(0L, result.getMisTareas());
         assertEquals(0L, result.getMisNotas());
-        verifyNoInteractions(estudianteRepositoryPort, profesorRepositoryPort,
-                             cursoRepositoryPort, pagoRepositoryPort);
+        verifyNoInteractions(profesorRepositoryPort, cursoRepositoryPort, pagoRepositoryPort);
     }
 
     @Test
