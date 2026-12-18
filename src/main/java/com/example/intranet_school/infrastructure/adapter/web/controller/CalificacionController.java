@@ -10,6 +10,7 @@ import com.example.intranet_school.domain.ports.in.EstudianteUseCase;
 import com.example.intranet_school.domain.ports.in.ProfesorUseCase;
 import com.example.intranet_school.infrastructure.adapter.persistence.mapper.CalificacionMapper;
 import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ public class CalificacionController {
     @PostMapping
     @PreAuthorize("hasRole('PROFESOR')")
     public ResponseEntity<CalificacionDTO> saveCalificacion(
-            @RequestBody CalificacionDTO dto,
+            @Valid @RequestBody CalificacionDTO dto,
             Authentication auth) {
         Profesor profesor = profesorUseCase.getByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("Profesor no encontrado"));

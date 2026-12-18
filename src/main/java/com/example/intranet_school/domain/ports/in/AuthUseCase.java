@@ -6,6 +6,10 @@ import com.example.intranet_school.application.dto.RegisterRequest;
 
 public interface AuthUseCase {
     AuthResponse login(LoginRequest request);
-    AuthResponse register(RegisterRequest request);
-    void updatePassword(String email, String newPassword);
+
+    /** Crea una cuenta. Solo lo usa el director: no devuelve token ni inicia sesión. */
+    AuthResponse crearUsuario(RegisterRequest request);
+
+    /** Cambia la contraseña del usuario con sesión, verificando la contraseña actual. */
+    void cambiarPassword(String email, String passwordActual, String passwordNueva);
 }

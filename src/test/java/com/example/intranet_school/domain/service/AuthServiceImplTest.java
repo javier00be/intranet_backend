@@ -98,16 +98,16 @@ class AuthServiceImplTest {
         assertEquals("Juan", result.getUser().getNombre());
     }
 
-    // --- register ---
+    // --- crearUsuario (solo director) ---
 
     @Test
-    void register_whenEmailAlreadyExists_returnsFailure() {
+    void crearUsuario_whenEmailAlreadyExists_returnsFailure() {
         RegisterRequest request = new RegisterRequest();
         request.setEmail("existe@test.com");
 
         when(usuarioRepositoryPort.existsByEmail("existe@test.com")).thenReturn(true);
 
-        AuthResponse result = authService.register(request);
+        AuthResponse result = authService.crearUsuario(request);
 
         assertFalse(result.isSuccess());
         assertEquals("El correo ya está registrado", result.getMessage());
@@ -115,7 +115,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void register_whenNewEmail_savesUserAndReturnsToken() {
+    void crearUsuario_whenNewEmail_savesUserWithoutToken() {
         RegisterRequest request = new RegisterRequest();
         request.setEmail("nuevo@test.com");
         request.setPassword("pass");
@@ -134,15 +134,52 @@ class AuthServiceImplTest {
         saved.setRol(Usuario.Rol.ESTUDIANTE);
 
         when(usuarioRepositoryPort.save(any(Usuario.class))).thenReturn(saved);
-        when(jwtPort.generateToken(saved)).thenReturn("nuevo-token");
 
-        AuthResponse result = authService.register(request);
+        AuthResponse result = authService.crearUsuario(request);
 
         assertTrue(result.isSuccess());
-        assertEquals("nuevo-token", result.getToken());
+        assertNull(result.getToken());
         assertNotNull(result.getUser());
         assertEquals("nuevo@test.com", result.getUser().getEmail());
-        verify(passwordEncryptorPort).encode("pass");
-        verify(usuarioRepositoryPort).save(any(Usuario.class));
+        verifyNoInteractions(jwtPort);
+    }
+
+    // --- cambiarPassword ---
+
+    @Test
+    void cambiarPassword_whenCurrentPasswordMatches_savesNewHash() {
+        Usuario usuario = new Usuario();
+        usuario.setEmail("ana@test.com");
+        usuario.setPassword("hash-viejo");
+
+        when(usuarioRepositoryPort.findByEmail("ana@test.com")).thenReturn(Optional.of(usuario));
+        when(passwordEncryptorPort.matches("actual123", "hash-viejo")).thenReturn(true);
+        when(passwordEncryptorPort.encode("nueva12345")).thenReturn("hash-nuevo");
+
+        authService.cambiarPassword("ana@test.com", "actual123", "nueva12345");
+
+        assertEquals("hash-nuevo", usuario.getPassword());
+        verify(usuarioRepositoryPort).save(usuario);
+    }
+
+    @Test
+    void cambiarPassword_whenCurrentPasswordWrong_throwsAndDoesNotSave() {
+        Usuario usuario = new Usuario();
+        usuario.setEmail("ana@test.com");
+        usuario.setPassword("hash-viejo");
+
+        when(usuarioRepositoryPort.findByEmail("ana@test.com")).thenReturn(Optional.of(usuario));
+        when(passwordEncryptorPort.matches("mala", "hash-viejo")).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.cambiarPassword("ana@test.com", "mala", "nueva12345"));
+        verify(usuarioRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void cambiarPassword_whenNewPasswordTooShort_throws() {
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.cambiarPassword("ana@test.com", "actual123", "corta"));
+        verify(usuarioRepositoryPort, never()).save(any());
     }
 }

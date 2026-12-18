@@ -2,6 +2,7 @@ package com.example.intranet_school.domain.service;
 
 import com.example.intranet_school.application.dto.AlumnoMatriculaRequest;
 import com.example.intranet_school.application.dto.MatriculaCreateRequest;
+import com.example.intranet_school.application.dto.RematriculaRequest;
 import com.example.intranet_school.domain.model.*;
 import com.example.intranet_school.domain.ports.in.MatriculaUseCase;
 import com.example.intranet_school.domain.ports.out.*;
@@ -40,9 +41,13 @@ public class MatriculaServiceImpl implements MatriculaUseCase {
             throw new IllegalArgumentException("Debe incluir al menos un alumno");
         }
 
+        // Si el correo ya es de un alumno, es una rematrícula: se reutiliza su cuenta.
+        // Si es de otra cuenta (padre, profesor, director), no se puede usar.
         for (AlumnoMatriculaRequest alumno : request.getAlumnos()) {
-            if (usuarioRepositoryPort.existsByEmail(alumno.getEmail())) {
-                throw new IllegalArgumentException("El correo ya está registrado: " + alumno.getEmail());
+            if (usuarioRepositoryPort.existsByEmail(alumno.getEmail())
+                    && estudianteRepositoryPort.findByUsuarioEmail(alumno.getEmail()).isEmpty()) {
+                throw new IllegalArgumentException(
+                        "El correo ya pertenece a una cuenta que no es de alumno: " + alumno.getEmail());
             }
         }
 
@@ -50,9 +55,90 @@ public class MatriculaServiceImpl implements MatriculaUseCase {
 
         List<Matricula> resultado = new ArrayList<>();
         for (AlumnoMatriculaRequest alumnoReq : request.getAlumnos()) {
-            resultado.add(crearAlumnoYMatricula(alumnoReq, padre, request.getDiaPago()));
+            Optional<Estudiante> existente = estudianteRepositoryPort.findByUsuarioEmail(alumnoReq.getEmail());
+            if (existente.isPresent()) {
+                Estudiante estudiante = existente.get();
+                vincularAlPadre(padre, estudiante);
+                resultado.add(rematricularEstudiante(estudiante,
+                        alumnoReq.getAnio(), alumnoReq.getNivel(), alumnoReq.getGrado(), alumnoReq.getSeccion(),
+                        alumnoReq.getMontoMatricula(), alumnoReq.getMontoMensualidad(), request.getDiaPago()));
+            } else {
+                resultado.add(crearAlumnoYMatricula(alumnoReq, padre, request.getDiaPago()));
+            }
         }
         return resultado;
+    }
+
+    @Override
+    public Matricula rematricular(RematriculaRequest request) {
+        Estudiante estudiante = estudianteRepositoryPort.findById(request.getEstudianteId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Alumno no encontrado: " + request.getEstudianteId()));
+        return rematricularEstudiante(estudiante,
+                request.getAnio(), request.getNivel(), request.getGrado(), request.getSeccion(),
+                request.getMontoMatricula(), request.getMontoMensualidad(), request.getDiaPago());
+    }
+
+    /**
+     * Matricula a un alumno que ya tiene cuenta en un nuevo año. No crea usuario ni
+     * estudiante: actualiza su grado, nivel y sección, cierra la matrícula anterior
+     * y crea la nueva.
+     */
+    private Matricula rematricularEstudiante(Estudiante estudiante, Integer anio, String nivel,
+                                             Integer grado, String seccion,
+                                             Double montoMatricula, Double montoMensualidad,
+                                             Integer diaPago) {
+        int año = anio != null ? anio : LocalDateTime.now().getYear();
+
+        List<Matricula> anteriores = matriculaRepositoryPort.findByEstudianteId(estudiante.getId());
+        if (anteriores == null) anteriores = List.of();
+        boolean yaMatriculado = anteriores.stream()
+                .anyMatch(m -> m.getAño() != null && m.getAño() == año
+                        && m.getEstado() != Matricula.Estado.INACTIVA);
+        if (yaMatriculado) {
+            throw new IllegalStateException("El alumno ya tiene una matrícula para el año " + año);
+        }
+
+        // Cerrar la matrícula activa anterior, para que el alumno tenga una sola activa
+        for (Matricula anterior : anteriores) {
+            if (anterior.getEstado() == Matricula.Estado.ACTIVA) {
+                anterior.setEstado(Matricula.Estado.FINALIZADA);
+                matriculaRepositoryPort.save(anterior);
+            }
+        }
+
+        // Mismo alumno, nuevo grado
+        if (grado != null) estudiante.setGrado(grado);
+        if (nivel != null && !nivel.isBlank()) {
+            estudiante.setNivel(Estudiante.NivelEducativo.valueOf(nivel));
+        }
+        if (seccion != null && !seccion.isBlank()) estudiante.setSeccion(seccion);
+        estudiante = estudianteRepositoryPort.save(estudiante);
+
+        Matricula matricula = new Matricula();
+        matricula.setEstudiante(estudiante);
+        matricula.setAño(año);
+        matricula.setGrado(estudiante.getGrado());
+        if (estudiante.getNivel() != null) {
+            matricula.setNivel(Matricula.NivelEducativo.valueOf(estudiante.getNivel().name()));
+        }
+        matricula.setEstado(Matricula.Estado.ACTIVA);
+        matricula.setEstadoPago(Matricula.EstadoPago.PENDIENTE);
+        matricula.setMontoMatricula(montoMatricula);
+        matricula.setMontoMensualidad(montoMensualidad);
+        matricula.setDiaPago(diaPago != null ? diaPago : 15);
+        return matriculaRepositoryPort.save(matricula);
+    }
+
+    private void vincularAlPadre(Padre padre, Estudiante estudiante) {
+        if (padre == null) return;
+        if (padre.getHijos() == null) padre.setHijos(new ArrayList<>());
+        boolean yaVinculado = padre.getHijos().stream()
+                .anyMatch(h -> h.getId() != null && h.getId().equals(estudiante.getId()));
+        if (!yaVinculado) {
+            padre.getHijos().add(estudiante);
+            padreRepositoryPort.save(padre);
+        }
     }
 
     private Padre resolverPadre(MatriculaCreateRequest request) {
@@ -60,7 +146,10 @@ public class MatriculaServiceImpl implements MatriculaUseCase {
 
         Optional<Usuario> existente = usuarioRepositoryPort.findByEmail(request.getPadreEmail());
         if (existente.isPresent()) {
-            return padreRepositoryPort.findByUsuarioId(existente.get().getId()).orElse(null);
+            return padreRepositoryPort.findByUsuarioId(existente.get().getId())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "El correo del padre ya pertenece a una cuenta que no es de padre: "
+                                    + request.getPadreEmail()));
         }
 
         Usuario padreUsuario = new Usuario();
@@ -109,11 +198,7 @@ public class MatriculaServiceImpl implements MatriculaUseCase {
         estudiante = estudianteRepositoryPort.save(estudiante);
 
         // Vincular al padre
-        if (padre != null) {
-            if (padre.getHijos() == null) padre.setHijos(new ArrayList<>());
-            padre.getHijos().add(estudiante);
-            padreRepositoryPort.save(padre);
-        }
+        vincularAlPadre(padre, estudiante);
 
         // Crear matrícula (una por alumno)
         Matricula matricula = new Matricula();

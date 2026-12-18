@@ -3,7 +3,10 @@ package com.example.intranet_school.infrastructure.adapter.web.controller;
 import com.example.intranet_school.application.dto.MensualidadDTO;
 import com.example.intranet_school.domain.model.Mensualidad;
 import com.example.intranet_school.domain.ports.in.MensualidadUseCase;
+import com.example.intranet_school.domain.ports.in.MatriculaUseCase;
 import com.example.intranet_school.domain.ports.in.PadreUseCase;
+import com.example.intranet_school.infrastructure.adapter.web.security.DataSecurityService;
+import org.springframework.http.HttpStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,6 +25,8 @@ public class MensualidadController {
 
     private final MensualidadUseCase mensualidadUseCase;
     private final PadreUseCase padreUseCase;
+    private final MatriculaUseCase matriculaUseCase;
+    private final DataSecurityService dataSecurityService;
 
     @GetMapping
     @PreAuthorize("hasRole('DIRECTOR')")
@@ -33,14 +38,27 @@ public class MensualidadController {
 
     @GetMapping("/estudiante/{estudianteId}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE')")
-    public ResponseEntity<List<MensualidadDTO>> getByEstudiante(@PathVariable Long estudianteId) {
+    public ResponseEntity<List<MensualidadDTO>> getByEstudiante(@PathVariable Long estudianteId,
+                                                                Authentication auth) {
+        // Un padre solo ve las pensiones de sus propios hijos
+        if (!dataSecurityService.canAccessEstudiante(estudianteId, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(mensualidadUseCase.getByEstudiante(estudianteId).stream()
                 .map(this::toDTO).collect(Collectors.toList()));
     }
 
     @GetMapping("/matricula/{matriculaId}")
     @PreAuthorize("hasAnyRole('DIRECTOR', 'PADRE', 'ESTUDIANTE')")
-    public ResponseEntity<List<MensualidadDTO>> getByMatricula(@PathVariable Long matriculaId) {
+    public ResponseEntity<List<MensualidadDTO>> getByMatricula(@PathVariable Long matriculaId,
+                                                               Authentication auth) {
+        // Padre: solo matrículas de sus hijos. Alumno: solo la suya.
+        boolean permitido = matriculaUseCase.getMatriculaById(matriculaId)
+                .map(mat -> dataSecurityService.canAccessMatricula(mat, auth))
+                .orElse(false);
+        if (!permitido) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(mensualidadUseCase.getByMatricula(matriculaId).stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList()));

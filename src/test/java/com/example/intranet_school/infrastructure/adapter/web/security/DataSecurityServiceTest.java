@@ -1,7 +1,10 @@
 package com.example.intranet_school.infrastructure.adapter.web.security;
 
 import com.example.intranet_school.domain.model.Estudiante;
+import com.example.intranet_school.domain.model.Matricula;
 import com.example.intranet_school.domain.model.Padre;
+import com.example.intranet_school.domain.model.Usuario;
+import com.example.intranet_school.domain.ports.out.EstudianteRepositoryPort;
 import com.example.intranet_school.domain.ports.out.PadreRepositoryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,11 +27,12 @@ import static org.mockito.Mockito.*;
 class DataSecurityServiceTest {
 
     @Mock PadreRepositoryPort padreRepositoryPort;
+    @Mock EstudianteRepositoryPort estudianteRepositoryPort;
     @InjectMocks DataSecurityService service;
 
     private Authentication mockAuth(String email, String role) {
         Authentication auth = mock(Authentication.class);
-        when(auth.getName()).thenReturn(email);
+        lenient().when(auth.getName()).thenReturn(email);
         Collection<GrantedAuthority> authorities =
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role));
         doReturn(authorities).when(auth).getAuthorities();
@@ -106,5 +110,53 @@ class DataSecurityServiceTest {
     void isPadre_returnsFalseForDirector() {
         Authentication auth = mockAuth("dir@school.com", "DIRECTOR");
         assertFalse(service.isPadre(auth));
+    }
+
+    @Test
+    void canAccessEstudiante_estudianteSoloElPropio() {
+        Estudiante propio = Estudiante.builder().id(7L).build();
+        when(estudianteRepositoryPort.findByUsuarioEmail("alumno@school.com")).thenReturn(Optional.of(propio));
+        Authentication auth = mockAuth("alumno@school.com", "ESTUDIANTE");
+
+        assertTrue(service.canAccessEstudiante(7L, auth));
+        assertFalse(service.canAccessEstudiante(8L, auth));
+    }
+
+    @Test
+    void canAccessMatricula_padreSoloDeSusHijos() {
+        Estudiante hijo = Estudiante.builder().id(5L).build();
+        Padre padre = Padre.builder().hijos(List.of(hijo)).build();
+        when(padreRepositoryPort.findByUsuarioEmail("padre@school.com")).thenReturn(Optional.of(padre));
+        Authentication auth = mockAuth("padre@school.com", "PADRE");
+
+        Matricula deSuHijo = Matricula.builder().estudiante(hijo).build();
+        Matricula deOtro = Matricula.builder().estudiante(Estudiante.builder().id(99L).build()).build();
+
+        assertTrue(service.canAccessMatricula(deSuHijo, auth));
+        assertFalse(service.canAccessMatricula(deOtro, auth));
+    }
+
+    @Test
+    void canAccessMatricula_profesorDenegado() {
+        Authentication auth = mockAuth("prof@school.com", "PROFESOR");
+        Matricula m = Matricula.builder().estudiante(Estudiante.builder().id(5L).build()).build();
+        assertFalse(service.canAccessMatricula(m, auth));
+    }
+
+    @Test
+    void canAccessPadre_soloSuPropioPerfil() {
+        Authentication auth = mockAuth("padre@school.com", "PADRE");
+        Padre propio = Padre.builder().usuario(Usuario.builder().email("padre@school.com").build()).build();
+        Padre otro = Padre.builder().usuario(Usuario.builder().email("otro@school.com").build()).build();
+
+        assertTrue(service.canAccessPadre(propio, auth));
+        assertFalse(service.canAccessPadre(otro, auth));
+    }
+
+    @Test
+    void canAccessPadre_directorPermitido() {
+        Authentication auth = mockAuth("dir@school.com", "DIRECTOR");
+        Padre otro = Padre.builder().usuario(Usuario.builder().email("otro@school.com").build()).build();
+        assertTrue(service.canAccessPadre(otro, auth));
     }
 }
