@@ -23,6 +23,8 @@ El repositorio tiene un `Dockerfile`, así que Railway lo construye solo.
 | `RENIEC_TOKEN` | Token de la API de DNI (para la demo puede ser cualquier texto) |
 | `SEED_DEMO_DATA` | `always` **solo en el primer despliegue** (ver abajo) |
 | `CORS_ALLOWED_ORIGINS` | URL del frontend, por ejemplo `https://intranet.pages.dev` |
+| `COLEGIO_NOMBRE` | Nombre del colegio de esta copia (sale en los correos). Por defecto `Colegio Horizonte` |
+| `APP_DEMO` | `true` **solo en la demo pública**: vuelve a cargar los datos de ejemplo cada noche |
 | `FRONTEND_URL` | La misma URL del frontend |
 
 3. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección del backend
@@ -33,8 +35,12 @@ El repositorio tiene un `Dockerfile`, así que Railway lo construye solo.
 ## 3. Datos de ejemplo
 
 Con `SEED_DEMO_DATA=always`, al arrancar se carga `src/main/resources/data-sample.sql`
-(colegio Albert Einstein, 13 usuarios). La contraseña de todos es la que indica el
-encabezado de ese archivo; el director es `director@einstein.edu.pe`.
+(Colegio Horizonte, ficticio, 13 usuarios con correos `@horizonte.demo`). La contraseña de
+todos es la que indica el encabezado de ese archivo; el director es `director@horizonte.demo`.
+
+En la demo pública pon además `APP_DEMO=true`: cada noche a las 3:00 a. m. (hora de Lima) se
+vuelven a cargar los datos de ejemplo, así lo que cambien los visitantes no se acumula. Nunca
+la actives en la copia de un colegio real.
 
 **Importante:** ese script borra y vuelve a cargar todas las tablas en cada arranque.
 Cuando la demo ya cargó, **borra la variable `SEED_DEMO_DATA`** para no perder cambios.
@@ -43,8 +49,13 @@ Cuando la demo ya cargó, **borra la variable `SEED_DEMO_DATA`** para no perder 
 
 - Los archivos subidos se guardan en el disco del contenedor y se pierden al volver a desplegar.
   Para conservarlos, agrega un *Volume* en Railway montado en `/app/uploads`.
-- Las credenciales de ejemplo están en este repositorio público: cualquiera que las lea puede
-  entrar a la demo. Cambia las contraseñas si no quieres eso.
+- Las credenciales de ejemplo están en este repositorio público y la demo las muestra en el
+  login: es a propósito, para que cualquiera pueda probarla. Un colegio real no usa estos datos.
+
+## Nuevo colegio
+
+Cada colegio tiene su propia copia (backend + base en Railway y frontend en Cloudflare Pages).
+Los pasos completos están en `NUEVO_COLEGIO.md` del repositorio del frontend.
 
 ## Probar la imagen en tu computadora
 

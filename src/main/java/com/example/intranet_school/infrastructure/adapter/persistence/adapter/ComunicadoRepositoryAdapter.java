@@ -55,6 +55,9 @@ public class ComunicadoRepositoryAdapter implements ComunicadoRepositoryPort {
                 .autorNombre(e.getAutorNombre())
                 .fechaPublicacion(e.getFechaPublicacion())
                 .activo(e.isActivo())
+                .nivel(e.getNivel())
+                .grado(e.getGrado())
+                .seccion(e.getSeccion())
                 .build();
     }
 
@@ -69,6 +72,9 @@ public class ComunicadoRepositoryAdapter implements ComunicadoRepositoryPort {
                 .autorNombre(c.getAutorNombre())
                 .fechaPublicacion(c.getFechaPublicacion())
                 .activo(c.isActivo())
+                .nivel(c.getNivel())
+                .grado(c.getGrado())
+                .seccion(c.getSeccion())
                 .build();
     }
 }

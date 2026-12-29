@@ -2,6 +2,10 @@ package com.example.intranet_school.infrastructure.adapter.web.controller;
 
 import com.example.intranet_school.application.dto.ComunicadoDTO;
 import com.example.intranet_school.domain.model.Comunicado;
+import com.example.intranet_school.domain.model.Estudiante;
+import com.example.intranet_school.domain.model.Padre;
+import com.example.intranet_school.domain.ports.in.PadreUseCase;
+import com.example.intranet_school.infrastructure.service.DestinatariosAvisoService;
 import com.example.intranet_school.domain.ports.in.ComunicadoUseCase;
 import com.example.intranet_school.infrastructure.adapter.web.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,8 @@ import java.util.stream.Collectors;
 public class ComunicadoController {
 
     private final ComunicadoUseCase comunicadoUseCase;
+    private final DestinatariosAvisoService destinatariosAvisoService;
+    private final PadreUseCase padreUseCase;
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
@@ -28,6 +34,12 @@ public class ComunicadoController {
         List<Comunicado> result = role.equals("DIRECTOR")
                 ? comunicadoUseCase.getAll()
                 : comunicadoUseCase.getForRole(role);
+        if (role.equals("PADRE")) {
+            // Un aviso para un grado o sección solo lo ven las familias de ese grupo.
+            List<Estudiante> hijos = padreUseCase.getPadreByEmail(auth.getName())
+                    .map(Padre::getHijos).orElse(List.of());
+            result = result.stream().filter(c -> destinatariosAvisoService.padreLoVe(c, hijos)).toList();
+        }
         return ResponseEntity.ok(result.stream().map(this::toDTO).collect(Collectors.toList()));
     }
 
@@ -41,7 +53,12 @@ public class ComunicadoController {
         if (comunicado.getFechaPublicacion() == null) {
             comunicado.setFechaPublicacion(LocalDateTime.now());
         }
-        return ResponseEntity.ok(toDTO(comunicadoUseCase.create(comunicado)));
+        Comunicado creado = comunicadoUseCase.create(comunicado);
+        ComunicadoDTO respuesta = toDTO(creado);
+        if (creado.isActivo() && creado.esParaPadres()) {
+            respuesta.setFamiliasAvisadas(destinatariosAvisoService.padresDestinatarios(creado).size());
+        }
+        return ResponseEntity.ok(respuesta);
     }
 
     @PutMapping("/{id}")
@@ -68,6 +85,9 @@ public class ComunicadoController {
         dto.setAutorNombre(c.getAutorNombre());
         dto.setFechaPublicacion(c.getFechaPublicacion());
         dto.setActivo(c.isActivo());
+        dto.setNivel(c.getNivel());
+        dto.setGrado(c.getGrado());
+        dto.setSeccion(c.getSeccion());
         return dto;
     }
 
@@ -82,6 +102,9 @@ public class ComunicadoController {
                 .autorNombre(dto.getAutorNombre())
                 .fechaPublicacion(dto.getFechaPublicacion())
                 .activo(dto.isActivo())
+                .nivel(dto.getNivel())
+                .grado(dto.getGrado())
+                .seccion(dto.getSeccion() == null || dto.getSeccion().isBlank() ? null : dto.getSeccion().trim().toUpperCase())
                 .build();
     }
 }

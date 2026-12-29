@@ -117,8 +117,9 @@ public class DomainConfig {
     }
 
     @Bean
-    public ComunicadoUseCase comunicadoUseCase(ComunicadoRepositoryPort comunicadoRepositoryPort) {
-        return new ComunicadoServiceImpl(comunicadoRepositoryPort);
+    public ComunicadoUseCase comunicadoUseCase(ComunicadoRepositoryPort comunicadoRepositoryPort,
+                                               EventPublisherPort eventPublisherPort) {
+        return new ComunicadoServiceImpl(comunicadoRepositoryPort, eventPublisherPort);
     }
 
     @Bean

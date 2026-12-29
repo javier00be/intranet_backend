@@ -80,6 +80,7 @@ public class EstudianteController {
                     .id(e.getUsuario().getId())
                     .nombre(e.getUsuario().getNombre())
                     .apellido(e.getUsuario().getApellido())
+                    .apellidoMaterno(e.getUsuario().getApellidoMaterno())
                     .email(e.getUsuario().getEmail())
                     .build();
         }
