@@ -27,22 +27,22 @@ TRUNCATE TABLE usuarios          RESTART IDENTITY CASCADE;
 -- =============================================================
 INSERT INTO usuarios (id, email, password, nombre, apellido, apellido_materno, rol, created_at) VALUES
 -- Director
-(1,  'director@einstein.edu.pe',       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'María',      'García',   'Lozano',    'DIRECTOR',   NOW()),
+(1,  'director@einstein.edu.pe',       '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'María',      'García',   'Lozano',    'DIRECTOR',   NOW()),
 -- Profesores
-(2,  'c.rodriguez@einstein.edu.pe',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Carlos',     'Rodríguez','Vega',      'PROFESOR',   NOW()),
-(3,  'a.torres@einstein.edu.pe',       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Ana',        'Torres',   'Ríos',      'PROFESOR',   NOW()),
-(4,  'j.mendez@einstein.edu.pe',       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Juan',       'Méndez',   'Palomino',  'PROFESOR',   NOW()),
+(2,  'c.rodriguez@einstein.edu.pe',    '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Carlos',     'Rodríguez','Vega',      'PROFESOR',   NOW()),
+(3,  'a.torres@einstein.edu.pe',       '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Ana',        'Torres',   'Ríos',      'PROFESOR',   NOW()),
+(4,  'j.mendez@einstein.edu.pe',       '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Juan',       'Méndez',   'Palomino',  'PROFESOR',   NOW()),
 -- Padres
-(5,  'r.perez@gmail.com',              '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Roberto',    'Pérez',    'Huanca',    'PADRE',      NOW()),
-(6,  'l.vargas@gmail.com',             '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Lucía',      'Vargas',   'Mamani',    'PADRE',      NOW()),
-(7,  'm.castro@gmail.com',             '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Miguel',     'Castro',   'Quispe',    'PADRE',      NOW()),
+(5,  'r.perez@gmail.com',              '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Roberto',    'Pérez',    'Huanca',    'PADRE',      NOW()),
+(6,  'l.vargas@gmail.com',             '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Lucía',      'Vargas',   'Mamani',    'PADRE',      NOW()),
+(7,  'm.castro@gmail.com',             '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Miguel',     'Castro',   'Quispe',    'PADRE',      NOW()),
 -- Estudiantes
-(8,  'sofia.perez@einstein.edu.pe',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Sofía',      'Pérez',    'Vargas',    'ESTUDIANTE', NOW()),
-(9,  'diego.perez@einstein.edu.pe',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Diego',      'Pérez',    'Vargas',    'ESTUDIANTE', NOW()),
-(10, 'valentina.v@einstein.edu.pe',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Valentina',  'Vargas',   'López',     'ESTUDIANTE', NOW()),
-(11, 'camila.v@einstein.edu.pe',       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Camila',     'Vargas',   'López',     'ESTUDIANTE', NOW()),
-(12, 'mateo.castro@einstein.edu.pe',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Mateo',      'Castro',   'Flores',    'ESTUDIANTE', NOW()),
-(13, 'isabella.c@einstein.edu.pe',     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lwiC', 'Isabella',   'Castro',   'Flores',    'ESTUDIANTE', NOW());
+(8,  'sofia.perez@einstein.edu.pe',    '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Sofía',      'Pérez',    'Vargas',    'ESTUDIANTE', NOW()),
+(9,  'diego.perez@einstein.edu.pe',    '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Diego',      'Pérez',    'Vargas',    'ESTUDIANTE', NOW()),
+(10, 'valentina.v@einstein.edu.pe',    '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Valentina',  'Vargas',   'López',     'ESTUDIANTE', NOW()),
+(11, 'camila.v@einstein.edu.pe',       '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Camila',     'Vargas',   'López',     'ESTUDIANTE', NOW()),
+(12, 'mateo.castro@einstein.edu.pe',   '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Mateo',      'Castro',   'Flores',    'ESTUDIANTE', NOW()),
+(13, 'isabella.c@einstein.edu.pe',     '$2a$10$EGeacvRGVeG2hy5P6knVOOwsIDz0iMGSoh8gSbQ7.w5H3MFFLZ2Bi', 'Isabella',   'Castro',   'Flores',    'ESTUDIANTE', NOW());
 
 -- =============================================================
 -- PROFESORES
