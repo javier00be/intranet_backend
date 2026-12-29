@@ -1,39 +1,50 @@
-# Publicar el backend (demo)
+# Publicar el backend (demo) en Railway
 
-Guía para subir el backend a **Render** con la base de datos en **Neon**.
+El repositorio tiene un `Dockerfile`, así que Railway lo construye solo.
 
-## 1. Base de datos en Neon (gratis)
+## 1. Proyecto y base de datos
 
-1. Crea un proyecto en Neon con PostgreSQL.
-2. Copia los datos de conexión. Spring necesita la URL en formato JDBC:
-   `jdbc:postgresql://<host-de-neon>/<base>?sslmode=require`
+1. En Railway, crea un proyecto nuevo.
+2. Agrega una base **PostgreSQL** (botón *Create* → *Database* → *PostgreSQL*). Railway la llama `Postgres`.
 
-## 2. Backend en Render
+## 2. Servicio del backend
 
-1. Crea un **Web Service** desde este repositorio. Render detecta el `Dockerfile`.
-2. Plan: **Free** para probar (se apaga tras 15 min sin uso) o el de pago más barato para que quede siempre prendido.
-3. Configura estas variables de entorno:
+1. *Create* → *GitHub Repo* → `intranet_backend` (rama `main`).
+2. En **Variables** del servicio, agrega:
 
-| Variable | Obligatoria | Qué poner |
-|---|---|---|
-| `DB_URL` | Sí | URL JDBC de Neon (paso 1) |
-| `DB_USERNAME` | Sí | Usuario de Neon |
-| `DB_PASSWORD` | Sí | Contraseña de Neon |
-| `JWT_SECRET` | Sí | Cadena aleatoria larga (mínimo 32 caracteres) |
-| `CORS_ALLOWED_ORIGINS` | Sí | URL del frontend, por ejemplo `https://tu-sitio.netlify.app` |
-| `FRONTEND_URL` | Sí | La misma URL del frontend (para los enlaces de los correos) |
-| `MAIL_USERNAME` | Sí | Correo de Gmail que envía los mensajes |
-| `MAIL_PASSWORD` | Sí | Contraseña de aplicación de Google |
-| `RENIEC_TOKEN` | Sí | Token de la API de DNI (puede ser uno de prueba si no la vas a mostrar) |
-| `SPRING_PROFILES_ACTIVE` | No | Ya viene en `prod` en la imagen |
-| `JPA_DDL_AUTO` | No | `update` crea las tablas solo la primera vez |
+| Variable | Valor |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
+| `DB_USERNAME` | `${{Postgres.PGUSER}}` |
+| `DB_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
+| `JWT_SECRET` | Cadena aleatoria larga (mínimo 32 caracteres) |
+| `MAIL_USERNAME` | Correo de Gmail que envía los mensajes (para la demo puede ser uno cualquiera) |
+| `MAIL_PASSWORD` | Contraseña de aplicación de Google (para la demo puede ser cualquier texto) |
+| `RENIEC_TOKEN` | Token de la API de DNI (para la demo puede ser cualquier texto) |
+| `SEED_DEMO_DATA` | `always` **solo en el primer despliegue** (ver abajo) |
+| `CORS_ALLOWED_ORIGINS` | URL del frontend, por ejemplo `https://intranet.pages.dev` |
+| `FRONTEND_URL` | La misma URL del frontend |
 
-`PORT` lo pone Render solo; no hace falta configurarlo.
+3. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección del backend
+   (por ejemplo `https://intranet-backend-production.up.railway.app`).
 
-## 3. Avisos
+`PORT` lo pone Railway; el backend ya lo lee.
 
-- Los archivos subidos se guardan en el disco del contenedor (`/app/uploads`). En Render se pierden al reiniciar o volver a desplegar. Para un colegio real conviene guardarlos en un almacenamiento externo.
-- Con el plan gratis de Render, la primera visita tras 15 minutos sin uso tarda alrededor de un minuto.
+## 3. Datos de ejemplo
+
+Con `SEED_DEMO_DATA=always`, al arrancar se carga `src/main/resources/data-sample.sql`
+(colegio Albert Einstein, 13 usuarios). La contraseña de todos es la que indica el
+encabezado de ese archivo; el director es `director@einstein.edu.pe`.
+
+**Importante:** ese script borra y vuelve a cargar todas las tablas en cada arranque.
+Cuando la demo ya cargó, **borra la variable `SEED_DEMO_DATA`** para no perder cambios.
+
+## 4. Avisos
+
+- Los archivos subidos se guardan en el disco del contenedor y se pierden al volver a desplegar.
+  Para conservarlos, agrega un *Volume* en Railway montado en `/app/uploads`.
+- Las credenciales de ejemplo están en este repositorio público: cualquiera que las lea puede
+  entrar a la demo. Cambia las contraseñas si no quieres eso.
 
 ## Probar la imagen en tu computadora
 
