@@ -1,7 +1,10 @@
 package com.example.intranet_school.infrastructure.adapter.event;
 
 import com.example.intranet_school.application.dto.NotificacionDTO;
+import com.example.intranet_school.domain.event.AvisoPadresPublicadoEvent;
 import com.example.intranet_school.domain.event.CalificacionRegistradaEvent;
+import com.example.intranet_school.domain.event.RecordatorioPensionEvent;
+import com.example.intranet_school.infrastructure.service.DestinatariosAvisoService;
 import com.example.intranet_school.domain.event.PagoRegistradoEvent;
 import com.example.intranet_school.domain.event.TareaPublicadaEvent;
 import com.example.intranet_school.domain.model.Notificacion;
@@ -27,6 +30,7 @@ public class NotificacionEventListener {
     private final PadreRepositoryPort padreRepositoryPort;
     private final EstudianteRepositoryPort estudianteRepositoryPort;
     private final NotificacionUseCase notificacionUseCase;
+    private final DestinatariosAvisoService destinatariosAvisoService;
 
     @Async("notificacionExecutor")
     @EventListener
@@ -65,6 +69,23 @@ public class NotificacionEventListener {
         estudianteRepositoryPort.findAll().stream()
                 .filter(e -> e.getGrado() != null)
                 .forEach(e -> persistirYEnviar(e.getUsuario().getId(), "TAREA", mensaje, datos));
+    }
+
+    @Async("notificacionExecutor")
+    @EventListener
+    public void onAvisoPadres(AvisoPadresPublicadoEvent event) {
+        var c = event.comunicado();
+        Map<String, Object> datos = Map.of("comunicadoId", c.getId(), "titulo", c.getTitulo());
+        String mensaje = "Nuevo aviso del colegio: " + c.getTitulo();
+        destinatariosAvisoService.padresDestinatarios(c).keySet()
+                .forEach(usuarioId -> persistirYEnviar(usuarioId, "AVISO", mensaje, datos));
+    }
+
+    @Async("notificacionExecutor")
+    @EventListener
+    public void onRecordatorioPension(RecordatorioPensionEvent event) {
+        Map<String, Object> datos = Map.of("estudianteId", event.estudianteId(), "deuda", event.deuda());
+        event.usuariosPadres().forEach(usuarioId -> persistirYEnviar(usuarioId, "PENSION", event.mensaje(), datos));
     }
 
     private void persistirYEnviar(Long usuarioId, String tipo, String mensaje, Map<String, Object> datos) {

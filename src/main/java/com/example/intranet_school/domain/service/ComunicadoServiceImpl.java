@@ -1,5 +1,8 @@
 package com.example.intranet_school.domain.service;
 
+import com.example.intranet_school.domain.event.AvisoPadresPublicadoEvent;
+import com.example.intranet_school.domain.ports.out.EventPublisherPort;
+
 import com.example.intranet_school.domain.model.Comunicado;
 import com.example.intranet_school.domain.ports.in.ComunicadoUseCase;
 import com.example.intranet_school.domain.ports.out.ComunicadoRepositoryPort;
@@ -11,6 +14,7 @@ import java.util.List;
 public class ComunicadoServiceImpl implements ComunicadoUseCase {
 
     private final ComunicadoRepositoryPort comunicadoRepositoryPort;
+    private final EventPublisherPort eventPublisherPort;
 
     @Override
     public List<Comunicado> getAll() {
@@ -32,7 +36,12 @@ public class ComunicadoServiceImpl implements ComunicadoUseCase {
 
     @Override
     public Comunicado create(Comunicado comunicado) {
-        return comunicadoRepositoryPort.save(comunicado);
+        Comunicado guardado = comunicadoRepositoryPort.save(comunicado);
+        // Aviso a padres: cada familia del segmento recibe una notificación en la intranet.
+        if (guardado.isActivo() && guardado.esParaPadres()) {
+            eventPublisherPort.publish(new AvisoPadresPublicadoEvent(guardado));
+        }
+        return guardado;
     }
 
     @Override

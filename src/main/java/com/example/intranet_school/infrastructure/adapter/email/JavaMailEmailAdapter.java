@@ -16,12 +16,15 @@ public class JavaMailEmailAdapter implements EmailPort {
 
     private final JavaMailSender mailSender;
 
+    @org.springframework.beans.factory.annotation.Value("${app.colegio.nombre:Colegio}")
+    private String nombreColegio;
+
     @Override
     public void sendPasswordResetEmail(String to, String resetLink) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setTo(to);
-            message.setSubject("Restablecer contraseña — Intranet HESED");
+            message.setSubject("Restablecer contraseña — Intranet " + nombreColegio);
             message.setText("""
                     Recibiste este correo porque solicitaste restablecer tu contraseña.
 

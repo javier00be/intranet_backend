@@ -102,6 +102,7 @@ public class EstudianteRepositoryAdapter implements EstudianteRepositoryPort {
             usuario.setId(entity.getUsuario().getId());
             usuario.setNombre(entity.getUsuario().getNombre());
             usuario.setApellido(entity.getUsuario().getApellido());
+            usuario.setApellidoMaterno(entity.getUsuario().getApellidoMaterno());
             usuario.setEmail(entity.getUsuario().getEmail());
             domain.setUsuario(usuario);
         }

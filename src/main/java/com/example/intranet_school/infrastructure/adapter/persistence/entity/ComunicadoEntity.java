@@ -42,4 +42,12 @@ public class ComunicadoEntity {
 
     @Builder.Default
     private boolean activo = true;
+
+    @Enumerated(EnumType.STRING)
+    private com.example.intranet_school.domain.model.Estudiante.NivelEducativo nivel;
+
+    private Integer grado;
+
+    @Column(length = 5)
+    private String seccion;
 }
