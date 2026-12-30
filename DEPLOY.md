@@ -26,6 +26,13 @@ El repositorio tiene un `Dockerfile`, así que Railway lo construye solo.
 | `COLEGIO_NOMBRE` | Nombre del colegio de esta copia (sale en los correos). Por defecto `Colegio Horizonte` |
 | `APP_DEMO` | `true` **solo en la demo pública**: vuelve a cargar los datos de ejemplo cada noche |
 | `FRONTEND_URL` | La misma URL del frontend |
+| `FACTURACION_PROVEEDOR` | `simulado` (por defecto, no envía nada a SUNAT) o `apisunat` |
+| `APISUNAT_TOKEN` | Solo con `apisunat`: el token del RUC del colegio. Secreto, nunca en el repositorio |
+| `APISUNAT_ENTORNO` | `sandbox` (pruebas, por defecto) o `produccion` |
+| `FACTURACION_SERIE_BOLETA` / `FACTURACION_SERIE_FACTURA` | Series a usar. Por defecto `B001` y `F001` |
+| `FACTURACION_AFECTACION_IGV` | `EXONERADO` (por defecto), `INAFECTO` o `GRAVADO`, según el contador del colegio |
+
+Con `APP_DEMO=true` las boletas y facturas siempre son simuladas, aunque esté configurado APISUNAT.
 
 3. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección del backend
    (por ejemplo `https://intranet-backend-production.up.railway.app`).

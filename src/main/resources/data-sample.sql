@@ -5,6 +5,7 @@
 -- =============================================================
 
 -- ─── LIMPIAR (respeta FKs) ───────────────────────────────────
+TRUNCATE TABLE comprobantes      RESTART IDENTITY CASCADE;
 TRUNCATE TABLE mensajes          RESTART IDENTITY CASCADE;
 TRUNCATE TABLE conversaciones    RESTART IDENTITY CASCADE;
 TRUNCATE TABLE pagos             RESTART IDENTITY CASCADE;
@@ -311,3 +312,14 @@ SELECT setval('asistencias_id_seq',    (SELECT MAX(id) FROM asistencias));
 SELECT setval('pagos_id_seq',          (SELECT MAX(id) FROM pagos));
 SELECT setval('conversaciones_id_seq', (SELECT MAX(id) FROM conversaciones));
 SELECT setval('mensajes_id_seq',       (SELECT MAX(id) FROM mensajes));
+
+-- =============================================================
+-- COMPROBANTES (simulados: no se enviaron a SUNAT)
+-- =============================================================
+INSERT INTO comprobantes (tipo, serie, numero, fecha_emision, origen_tipo, origen_id, estudiante_id, estudiante_nombre,
+    cliente_tipo_documento, cliente_numero_documento, cliente_nombre, cliente_direccion, cliente_email,
+    descripcion, total, afectacion_igv, igv, estado, proveedor, mensaje_sunat, creado_por, creado_en) VALUES
+('BOLETA', 'B001', 1, CURRENT_DATE - 30, 'MATRICULA', 1, 1, 'Sofía Pérez', '1', '43210001', 'ROBERTO PÉREZ HUANCA', 'Av. Los Álamos 234', 'r.perez@horizonte.demo',
+    'Matrícula 2026 - Sofía Pérez', 200.00, 'EXONERADO', 0, 'SIMULADO', 'SIMULADO', 'Comprobante de prueba: no se envió a SUNAT y no tiene valor tributario.', 'director@horizonte.demo', NOW() - INTERVAL '30 days'),
+('BOLETA', 'B001', 2, CURRENT_DATE - 2, 'PENSION', 1, 1, 'Sofía Pérez', '1', '43210001', 'ROBERTO PÉREZ HUANCA', 'Av. Los Álamos 234', 'r.perez@horizonte.demo',
+    'Pensión de Marzo 2026 - Sofía Pérez', 150.00, 'EXONERADO', 0, 'SIMULADO', 'SIMULADO', 'Comprobante de prueba: no se envió a SUNAT y no tiene valor tributario.', 'director@horizonte.demo', NOW() - INTERVAL '2 days');
