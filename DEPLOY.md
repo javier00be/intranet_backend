@@ -44,8 +44,12 @@ Con `APP_DEMO=true` las boletas y facturas siempre son simuladas, aunque haya un
 ## 3. Datos de ejemplo
 
 Con `SEED_DEMO_DATA=always`, al arrancar se carga `src/main/resources/data-sample.sql`
-(Colegio Horizonte, ficticio, 13 usuarios con correos `@horizonte.demo`). La contraseña de
-todos es la que indica el encabezado de ese archivo; el director es `director@horizonte.demo`.
+(Colegio Horizonte, ficticio: 19 alumnos, 12 familias, 8 docentes, con notas de los cuatro
+bimestres, asistencia, pensiones, boletas, comunicados y mensajes, todos con correos
+`@horizonte.demo`). La contraseña de todos es la que indica el encabezado de ese archivo; el
+director es `director@horizonte.demo`. Para cambiar los datos, edita
+`scripts/generar-datos-demo.py` y vuelve a generar el archivo con
+`python3 scripts/generar-datos-demo.py src/main/resources/data-sample.sql`.
 
 En la demo pública pon además `APP_DEMO=true`: cada noche a las 3:00 a. m. (hora de Lima) se
 vuelven a cargar los datos de ejemplo, así lo que cambien los visitantes no se acumula. Nunca
