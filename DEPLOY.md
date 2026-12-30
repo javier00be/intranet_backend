@@ -26,13 +26,15 @@ El repositorio tiene un `Dockerfile`, así que Railway lo construye solo.
 | `COLEGIO_NOMBRE` | Nombre del colegio de esta copia (sale en los correos). Por defecto `Colegio Horizonte` |
 | `APP_DEMO` | `true` **solo en la demo pública**: vuelve a cargar los datos de ejemplo cada noche |
 | `FRONTEND_URL` | La misma URL del frontend |
-| `FACTURACION_PROVEEDOR` | `simulado` (por defecto, no envía nada a SUNAT) o `apisunat` |
-| `APISUNAT_TOKEN` | Solo con `apisunat`: el token del RUC del colegio. Secreto, nunca en el repositorio |
-| `APISUNAT_ENTORNO` | `sandbox` (pruebas, por defecto) o `produccion` |
+| `FACTURACION_PROVEEDOR` | `simulado` (por defecto, no envía nada a SUNAT), `lucode` o `apisperu` |
+| `APISUNAT_TOKEN` | Solo con `lucode`: el token del RUC del colegio en APISUNAT. Secreto, nunca en el repositorio |
+| `APISUNAT_ENTORNO` | Solo con `lucode`: `sandbox` (pruebas, por defecto) o `produccion` |
+| `APISPERU_TOKEN` | Solo con `apisperu`: el token de la empresa del colegio en APIsPeru. Secreto, nunca en el repositorio |
+| `FACTURACION_RUC`, `FACTURACION_RAZON_SOCIAL`, `FACTURACION_DIRECCION`, `FACTURACION_UBIGEO`, `FACTURACION_DISTRITO` | Solo con `apisperu`: datos del colegio como emisor, tal como figuran en SUNAT. Opcionales: `FACTURACION_NOMBRE_COMERCIAL`, `FACTURACION_DEPARTAMENTO` y `FACTURACION_PROVINCIA` (por defecto `LIMA`) |
 | `FACTURACION_SERIE_BOLETA` / `FACTURACION_SERIE_FACTURA` | Series a usar. Por defecto `B001` y `F001` |
 | `FACTURACION_AFECTACION_IGV` | `EXONERADO` (por defecto), `INAFECTO` o `GRAVADO`, según el contador del colegio |
 
-Con `APP_DEMO=true` las boletas y facturas siempre son simuladas, aunque esté configurado APISUNAT.
+Con `APP_DEMO=true` las boletas y facturas siempre son simuladas, aunque haya un proveedor configurado.
 
 3. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección del backend
    (por ejemplo `https://intranet-backend-production.up.railway.app`).
